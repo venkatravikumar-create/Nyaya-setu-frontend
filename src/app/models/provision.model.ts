@@ -6,6 +6,7 @@ export interface ProvisionMeta {
   type: string;
   unit_number?: string | null;
   unit_title?: string | null;
+  unit_summary?: string | null;
   status: string;
 }
 

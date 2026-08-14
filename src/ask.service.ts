@@ -3,8 +3,21 @@ import { Provision } from 'src/app/models/provision.model';
 
 @Injectable({ providedIn: 'root' })
 export class AskService {
-  private baseUrl = 'http://localhost:5000/api';
+  private baseUrl = this.resolveBaseUrl();
   private tokenKey = 'nayasetu_auth_token';
+
+  private resolveBaseUrl(): string {
+    if (typeof window === 'undefined') {
+      return 'http://localhost:5001/api';
+    }
+
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return 'http://localhost:5001/api';
+    }
+
+    return '/api';
+  }
 
   private authHeaders(): Record<string, string> {
     const token = this.getToken();
@@ -101,7 +114,7 @@ export class AskService {
     }
 
     const data = await res.json();
-    return data.provisions || [];
+    return data.articles || [];
   }
 
   streamExplanation(
@@ -112,10 +125,24 @@ export class AskService {
     onError: () => void,
     targetLang: string = 'English'
   ): EventSource {
+    const articles = provisions.map(provision => ({
+      article: {
+        document_id: provision.meta.document_id,
+        document_short_name: provision.meta.document_short_name,
+        document_title: (provision as any).document_title || provision.meta.document_short_name,
+        number: provision.meta.number,
+        title: provision.meta.title,
+        unit_number: provision.meta.unit_number,
+        unit_title: provision.meta.unit_title,
+        unit_summary: provision.meta.unit_summary
+      },
+      full_text: provision.full_text
+    }));
+
     const es = new EventSource(
       `${this.baseUrl}/explain/stream` +
       `?question=${encodeURIComponent(question)}` +
-      `&provisions=${encodeURIComponent(JSON.stringify(provisions))}` +
+      `&articles=${encodeURIComponent(JSON.stringify(articles))}` +
       `&target_lang=${encodeURIComponent(targetLang)}`
     );
 

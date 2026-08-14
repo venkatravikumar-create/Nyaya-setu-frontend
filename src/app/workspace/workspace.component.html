@@ -88,7 +88,10 @@
       <div class="card-header">
         <div class="statute">{{ getStatuteName(p.meta.document_id, p.meta.document_short_name) }}</div>
         <div class="title">{{ p.meta.type }} {{ p.meta.number }} - {{ p.meta.title }}</div>
-        <div class="unit" *ngIf="p.meta.unit_number">{{ p.meta.unit_number }} - {{ p.meta.unit_title }}</div>
+        <div class="unit" *ngIf="p.meta.unit_number">
+          <div class="unit-main">{{ p.meta.unit_number }} - {{ p.meta.unit_title }}</div>
+          <div class="unit-summary" *ngIf="p.meta.unit_summary">{{ p.meta.unit_summary }}</div>
+        </div>
       </div>
       <div class="card-body">
         <pre>{{ p.full_text }}</pre>
@@ -103,4 +106,3 @@
     </div>
   </section>
 </section>
-

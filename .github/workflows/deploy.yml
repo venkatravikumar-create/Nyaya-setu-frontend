@@ -1,0 +1,53 @@
+name: Deploy to EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.EC2_SSH_KEY }}
+
+      - name: Trust EC2 host
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "${EC2_SSH_PORT:-22}" -H "$EC2_HOST" >> ~/.ssh/known_hosts
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+
+      - name: Deploy backend and frontend on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+          EC2_BACKEND_DIR: ${{ secrets.EC2_BACKEND_DIR }}
+          EC2_FRONTEND_DIR: ${{ secrets.EC2_FRONTEND_DIR }}
+          EC2_COMPOSE_FILE: ${{ secrets.EC2_COMPOSE_FILE }}
+        run: |
+          ssh -p "${EC2_SSH_PORT:-22}" "${EC2_USER}@${EC2_HOST}" <<EOF
+          set -euo pipefail
+
+          BACKEND_DIR="${EC2_BACKEND_DIR:-/opt/nayasetu/backend}"
+          FRONTEND_DIR="${EC2_FRONTEND_DIR:-/opt/nayasetu/nayesetu-front-}"
+          COMPOSE_FILE="${EC2_COMPOSE_FILE:-docker-compose.ec2.yml}"
+
+          cd "$BACKEND_DIR"
+          git pull --ff-only origin main
+
+          if [ -d "$FRONTEND_DIR/.git" ]; then
+            cd "$FRONTEND_DIR"
+            git pull --ff-only origin main
+          fi
+
+          cd "$BACKEND_DIR"
+          docker compose -f "$COMPOSE_FILE" up -d --build
+          EOF

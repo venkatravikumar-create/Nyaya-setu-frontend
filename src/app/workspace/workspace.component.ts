@@ -99,7 +99,32 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
         return;
       }
 
-      this.provisions = response.provisions || [];
+      if (response.meta && response.meta.type === 'UNSUPPORTED') {
+        this.error = response.error || response.meta.reason || 'I could not find that in the indexed corpus.';
+        this.loading = false;
+        return;
+      }
+
+      this.provisions = (response.articles || []).map((article: any) => ({
+        meta: {
+          document_id: article.document_id ?? article.meta?.document_id ?? 4,
+          document_short_name: article.document_short_name ?? article.meta?.document_short_name ?? 'BNS',
+          number: article.article?.number ?? article.number,
+          title: article.article?.title ?? article.title,
+          type: article.article?.type ?? 'section',
+          unit_number: article.article?.part ?? null,
+          unit_title: article.article?.unit_title ?? article.meta?.unit_title ?? null,
+          unit_summary: article.article?.summary ?? article.meta?.unit_summary ?? null,
+          status: article.article?.status ?? article.status ?? 'active'
+        },
+        full_text: article.full_text || ''
+      }));
+
+      if (!this.provisions.length) {
+        this.error = response.error || 'I could not find a matching provision in the indexed corpus.';
+        this.loading = false;
+        return;
+      }
 
       this.currentStream = this.askService.streamExplanation(
         this.question,
